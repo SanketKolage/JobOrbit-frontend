@@ -1,4 +1,5 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
+import { motion } from "framer-motion";
 import { searchJobs, getJobs, getResumes, toggleSaveJob, hideJob, createApplication } from "../api";
 
 function scoreClass(s) {
@@ -10,19 +11,23 @@ function scoreClass(s) {
 function JobCard({ job, onSave, onHide, onApply, resumeId }) {
   const [applying, setApplying] = useState(false);
   const score = job.aiMatch?.score;
+  const isTracked = Boolean(job.isTracked || job.applicationStatus === "tracked");
 
   async function apply() {
+    if (!resumeId || isTracked) return;
+
     setApplying(true);
     try {
       await createApplication({ resumeId, jobId: job._id });
       onApply(job._id);
     } catch (err) {
-      if (err.response?.status === 409) onApply(job._id); // already exists
+      if (err.response?.status === 409) onApply(job._id);
+      else throw err;
     } finally { setApplying(false); }
   }
 
   return (
-    <div className="job-card">
+    <motion.div className="job-card glass-panel" layout whileHover={{ y: -4, scale: 1.01 }} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
       <div className="job-card-header">
         <div className="company-logo">
           {job.companyLogo ? <img src={job.companyLogo} alt="" /> : "🏢"}
@@ -64,8 +69,8 @@ function JobCard({ job, onSave, onHide, onApply, resumeId }) {
 
       <div className="job-actions">
         {resumeId && (
-          <button className="btn btn-primary btn-sm" onClick={apply} disabled={applying}>
-            {applying ? <span className="spinner" /> : "➕ Track & Apply"}
+          <button className="btn btn-primary btn-sm" onClick={apply} disabled={applying || isTracked}>
+            {applying ? <span className="spinner" /> : isTracked ? "✓ Tracked" : "➕ Track & Apply"}
           </button>
         )}
         {job.applyUrl && (
@@ -78,7 +83,7 @@ function JobCard({ job, onSave, onHide, onApply, resumeId }) {
         </button>
         <button className="btn btn-outline btn-sm" onClick={() => onHide(job._id)}>✕ Hide</button>
       </div>
-    </div>
+    </motion.div>
   );
 }
 
@@ -90,7 +95,7 @@ export default function Jobs() {
   const [location, setLocation] = useState("");
   const [jobType, setJobType] = useState("");
   const [isRemote, setIsRemote] = useState(false);
-  const [minScore, setMinScore] = useState("70");
+  const [minScore, setMinScore] = useState("0");
   const [tab, setTab] = useState("all");
   const [titleFilter, setTitleFilter] = useState("");
   const [remoteFilter, setRemoteFilter] = useState("all");
@@ -107,8 +112,13 @@ export default function Jobs() {
         if (r.data.resumes?.length) setResumeId(r.data.resumes[0]._id);
       })
       .catch(() => {});
+
     fetchJobs();
-  }, []);
+    const interval = setInterval(() => {
+      if (!searching) fetchJobs();
+    }, 20000);
+    return () => clearInterval(interval);
+  }, [searching]);
 
   async function fetchJobs(params = {}) {
     try {
@@ -146,32 +156,55 @@ export default function Jobs() {
   }
 
   async function handleSave(id) {
-    await toggleSaveJob(id);
-    setJobs((prev) => prev.map((j) => j._id === id ? { ...j, isSaved: !j.isSaved } : j));
+    try {
+      await toggleSaveJob(id);
+      setJobs((prev) => prev.map((job) => job._id === id ? { ...job, isSaved: !job.isSaved } : job));
+    } catch (err) {
+      setError(err.response?.data?.message || "Unable to save job right now.");
+    }
   }
 
   async function handleHide(id) {
-    await hideJob(id);
-    setJobs((prev) => prev.filter((j) => j._id !== id));
+    try {
+      await hideJob(id);
+      setJobs((prev) => prev.filter((job) => job._id !== id));
+      setApplied((prev) => {
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      });
+    } catch (err) {
+      setError(err.response?.data?.message || "Unable to hide job right now.");
+    }
   }
 
   function handleApplied(id) {
     setApplied((prev) => new Set([...prev, id]));
+    setJobs((prev) => prev.map((job) => job._id === id ? { ...job, isTracked: true, applicationStatus: "tracked" } : job));
   }
+
+  const counts = useMemo(() => {
+    const allCount = jobs.length;
+    const savedCount = jobs.filter((job) => job.isSaved).length;
+    const topCount = jobs.filter((job) => (job.aiMatch?.score ?? 0) >= 70).length;
+    const trackedCount = jobs.filter((job) => job.isTracked || job.applicationStatus === "tracked").length + Array.from(applied).filter((id) => !jobs.some((job) => job._id === id)).length;
+
+    return { allCount, savedCount, topCount, trackedCount };
+  }, [jobs, applied]);
 
   const displayed = jobs.filter((j) => {
     if (tab === "saved") return j.isSaved;
-    if (tab === "top") return (j.aiMatch?.score || 0) >= 70;
+    if (tab === "top") return (j.aiMatch?.score ?? 0) >= 70;
     return true;
   }).filter((job) => {
-    const score = job.aiMatch?.score || 0;
-    if (minScore && score < Number(minScore)) return false;
+    const score = job.aiMatch?.score;
+    if (minScore && minScore !== "0" && score != null && score < Number(minScore)) return false;
     if (titleFilter && !job.title?.toLowerCase().includes(titleFilter.toLowerCase())) return false;
     if (remoteFilter !== "all") {
       if (remoteFilter === "remote" && !job.isRemote) return false;
       if (remoteFilter === "onsite" && job.isRemote) return false;
     }
-    if (techFilter && !(job.skills || []).some((s) => s.toLowerCase().includes(techFilter.toLowerCase()))) return false;
+    if (techFilter && !(job.skills || []).some((s) => String(s).toLowerCase().includes(techFilter.toLowerCase()))) return false;
     return true;
   });
 
@@ -184,13 +217,12 @@ export default function Jobs() {
 
       {error && <div className="alert alert-error">{error}</div>}
       {searching && (
-        <div className="card mb-20" style={{ padding: "14px 16px", color: "#cbd5e1" }}>
+        <div className="card mb-20 glass-panel" style={{ padding: "14px 16px", color: "#cbd5e1" }}>
           <span className="spinner" style={{ marginRight: 10 }} /> Searching for jobs and scoring matches…
         </div>
       )}
 
-      {/* Search form */}
-      <div className="card mb-20">
+      <div className="card mb-20 glass-panel">
         <div className="card-title">Search Jobs</div>
         <form onSubmit={handleSearch}>
           <div className="form-row">
@@ -260,15 +292,14 @@ export default function Jobs() {
         </form>
       </div>
 
-      {/* Tabs + results */}
       {jobs.length > 0 && (
         <>
           <div className="flex items-center justify-between mb-16">
             <div className="tabs" style={{ marginBottom: 0 }}>
               {[
-                { key: "all", label: `All (${jobs.length})` },
-                { key: "top", label: `Top Matches (${jobs.filter((j) => (j.aiMatch?.score || 0) >= 70).length})` },
-                { key: "saved", label: `Saved (${jobs.filter((j) => j.isSaved).length})` },
+                { key: "all", label: `All (${counts.allCount})` },
+                { key: "top", label: `Top Matches (${counts.topCount})` },
+                { key: "saved", label: `Saved (${counts.savedCount})` },
               ].map((t) => (
                 <div key={t.key} className={`tab ${tab === t.key ? "active" : ""}`} onClick={() => setTab(t.key)}>
                   {t.label}
@@ -291,7 +322,11 @@ export default function Jobs() {
 
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(380px, 1fr))", gap: 16 }}>
             {displayed
-              .filter((j) => !minScore || (j.aiMatch?.score || 0) >= parseInt(minScore))
+              .filter((j) => {
+                const score = j.aiMatch?.score;
+                if (!minScore || minScore === "0") return true;
+                return score == null || score >= parseInt(minScore);
+              })
               .map((job) => (
                 <div key={job._id} style={{ position: "relative" }}>
                   {applied.has(job._id) && (

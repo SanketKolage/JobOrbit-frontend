@@ -1,5 +1,6 @@
 import { Routes, Route, NavLink, Navigate } from "react-router-dom";
 import { useEffect, useState } from "react";
+import { BriefcaseBusiness, LayoutDashboard, LogOut, Search, Sparkles, UploadCloud, UserCircle2 } from "lucide-react";
 import Dashboard from "./pages/Dashboard";
 import Upload from "./pages/Upload";
 import Jobs from "./pages/Jobs";
@@ -10,29 +11,45 @@ import Login from "./pages/Login";
 import { getCurrentUser } from "./api";
 
 const NAV = [
-  { to: "/", icon: "📊", label: "Dashboard" },
-  { to: "/upload", icon: "📄", label: "Resume" },
-  { to: "/profile", icon: "👤", label: "Profile" },
-  { to: "/jobs", icon: "🔍", label: "Find Jobs" },
-  { to: "/applications", icon: "📋", label: "Applications" },
+  { to: "/", icon: LayoutDashboard, label: "Dashboard" },
+  { to: "/upload", icon: UploadCloud, label: "Resume" },
+  { to: "/profile", icon: UserCircle2, label: "Profile" },
+  { to: "/jobs", icon: Search, label: "Find Jobs" },
+  { to: "/applications", icon: BriefcaseBusiness, label: "Applications" },
 ];
 
-function Sidebar({ onLogout }) {
+function Sidebar({ user, onLogout }) {
   return (
     <nav className="sidebar">
-      <div className="sidebar-logo">Auto<span>Apply</span> 🚀</div>
-      {NAV.map((n) => (
-        <NavLink
-          key={n.to}
-          to={n.to}
-          end={n.to === "/"}
-          className={({ isActive }) => `nav-item${isActive ? " active" : ""}`}
-        >
-          <span className="nav-icon">{n.icon}</span>
-          {n.label}
-        </NavLink>
-      ))}
-      <button className="btn btn-outline btn-sm" style={{ marginTop: 20 }} onClick={onLogout}>Logout</button>
+      <div className="sidebar-header">
+        <div className="brand-mark"><Sparkles size={18} /></div>
+        <div>
+          <div className="sidebar-logo">Auto<span>Apply</span></div>
+          <div className="brand-subtitle">AI Job OS</div>
+        </div>
+      </div>
+
+      {NAV.map((n) => {
+        const Icon = n.icon;
+        return (
+          <NavLink
+            key={n.to}
+            to={n.to}
+            end={n.to === "/"}
+            className={({ isActive }) => `nav-item${isActive ? " active" : ""}`}
+          >
+            <span className="nav-icon"><Icon size={18} /></span>
+            {n.label}
+          </NavLink>
+        );
+      })}
+
+      <div className="sidebar-footer">
+        <div className="user-pill">{user?.name || "User"}</div>
+        <button className="btn btn-outline btn-sm" onClick={onLogout}>
+          <LogOut size={14} /> Logout
+        </button>
+      </div>
     </nav>
   );
 }
@@ -40,7 +57,7 @@ function Sidebar({ onLogout }) {
 function AppShell({ user, onLogout }) {
   return (
     <div className="app-layout">
-      <Sidebar onLogout={onLogout} />
+      <Sidebar user={user} onLogout={onLogout} />
       <main className="main-content">
         <Routes>
           <Route path="/" element={<Dashboard />} />
@@ -86,7 +103,7 @@ export default function App() {
   }
 
   if (loading) {
-    return <div style={{ minHeight: "100vh", display: "grid", placeItems: "center", color: "#cbd5e1" }}>Loading…</div>;
+    return <div className="loading-scene">Loading…</div>;
   }
 
   if (!user) {

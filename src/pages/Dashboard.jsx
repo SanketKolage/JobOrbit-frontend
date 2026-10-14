@@ -1,6 +1,33 @@
 import { useState, useEffect } from "react";
+import { motion } from "framer-motion";
+import { ArrowUpRight, BriefcaseBusiness, Sparkles } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { getAppStats, getResumes, getJobs, createApplication, autoApplyJobs } from "../api";
+
+function AnimatedCount({ value }) {
+  const [display, setDisplay] = useState(value);
+
+  useEffect(() => {
+    let animationFrame;
+    const start = display;
+    const diff = value - start;
+    const duration = 600;
+    const startTime = performance.now();
+
+    const tick = (time) => {
+      const progress = Math.min((time - startTime) / duration, 1);
+      setDisplay(Math.round(start + diff * progress));
+      if (progress < 1) {
+        animationFrame = requestAnimationFrame(tick);
+      }
+    };
+
+    animationFrame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(animationFrame);
+  }, [value]);
+
+  return <span>{display}</span>;
+}
 
 export default function Dashboard() {
   const navigate = useNavigate();
@@ -11,17 +38,23 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [autoApplyState, setAutoApplyState] = useState({ running: false, message: "", progress: 0, total: 0 });
 
-  useEffect(() => {
-    Promise.all([
+  const loadDashboardData = async () => {
+    const [statsRes, resumesRes, jobsRes] = await Promise.all([
       getAppStats().catch(() => ({ data: { stats: {} } })),
       getResumes().catch(() => ({ data: { resumes: [] } })),
       getJobs({ limit: 5 }).catch(() => ({ data: { jobs: [] } })),
-    ]).then(([statsRes, resumesRes, jobsRes]) => {
-      setStats(statsRes.data.stats || {});
-      setResumes(resumesRes.data.resumes || []);
-      setTopJobs(jobsRes.data.jobs || []);
-      setLoading(false);
-    });
+    ]);
+
+    setStats(statsRes.data.stats || {});
+    setResumes(resumesRes.data.resumes || []);
+    setTopJobs(jobsRes.data.jobs || []);
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    loadDashboardData();
+    const interval = setInterval(loadDashboardData, 18000);
+    return () => clearInterval(interval);
   }, []);
 
   const activeResume = resumes[0];
@@ -37,9 +70,11 @@ export default function Dashboard() {
     try {
       await createApplication({ resumeId: activeResume._id, jobId: job._id });
       setJobStatuses((prev) => ({ ...prev, [job._id]: "applied" }));
+      await loadDashboardData();
     } catch (err) {
       if (err.response?.status === 409) {
         setJobStatuses((prev) => ({ ...prev, [job._id]: "applied" }));
+        await loadDashboardData();
         return;
       }
 
@@ -74,6 +109,7 @@ export default function Dashboard() {
         progress: results.length,
         total: eligibleJobs.length,
       });
+      await loadDashboardData();
     } catch (err) {
       setAutoApplyState({
         running: false,
@@ -98,10 +134,10 @@ export default function Dashboard() {
         <div className="page-sub">Your job search at a glance</div>
       </div>
 
-      {/* Active resume banner */}
       {!activeResume && !loading && (
         <div className="alert alert-info mb-16">
-          👋 Welcome! Start by uploading your resume so the AI can match you with jobs.{" "}
+          <Sparkles size={16} style={{ marginRight: 8, display: "inline-block", verticalAlign: "middle" }} />
+          Welcome! Upload a resume so the AI can match you with jobs.
           <button className="btn btn-primary btn-sm" style={{ marginLeft: 12 }} onClick={() => navigate("/upload")}>
             Upload Resume
           </button>
@@ -109,8 +145,8 @@ export default function Dashboard() {
       )}
 
       {activeResume && (
-        <div className="card mb-16" style={{ display: "flex", alignItems: "center", gap: 16 }}>
-          <div style={{ fontSize: 36 }}>👤</div>
+        <motion.div className="card glass-panel mb-16" style={{ display: "flex", alignItems: "center", gap: 16 }} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
+          <div className="hero-avatar">👤</div>
           <div style={{ flex: 1 }}>
             <div className="font-600" style={{ fontSize: 16 }}>
               {activeResume.parsed?.name || activeResume.fileName}
@@ -122,22 +158,20 @@ export default function Dashboard() {
           <button className="btn btn-outline btn-sm" onClick={() => navigate("/upload")}>
             Manage Resume
           </button>
-        </div>
+        </motion.div>
       )}
 
-      {/* Stats */}
       <div className="grid-4 mb-16">
         {STAT_ITEMS.map((s) => (
-          <div className="stat-card" key={s.label}>
-            <div className="stat-number" style={{ color: s.color }}>{s.value}</div>
+          <motion.div className="stat-card glass-panel" key={s.label} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} whileHover={{ y: -4 }}>
+            <div className="stat-number" style={{ color: s.color }}><AnimatedCount value={s.value} /></div>
             <div className="stat-label">{s.label}</div>
-          </div>
+          </motion.div>
         ))}
       </div>
 
       <div className="grid-2">
-        {/* Top matched jobs */}
-        <div className="card">
+        <motion.div className="card glass-panel" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}>
           <div className="flex items-center justify-between mb-16">
             <div className="card-title" style={{ marginBottom: 0 }}>Top Matched Jobs</div>
             <button className="btn btn-outline btn-sm" onClick={() => navigate("/jobs")}>View All</button>
@@ -165,9 +199,9 @@ export default function Dashboard() {
             const statusLabel = status === "manual_action_required" ? "Manual Action Required" : status === "applying" ? "Applying" : status === "applied" ? "Applied" : status === "failed" ? "Failed" : "New";
 
             return (
-              <div key={job._id} style={{ marginBottom: 14, padding: 12, borderRadius: 12, background: "rgba(15,23,42,0.6)" }}>
+              <motion.div key={job._id} className="job-mini glass-panel" layout initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
                 <div className="flex items-center gap-12">
-                  <div style={{ fontSize: 22 }}>🏢</div>
+                  <div className="mini-company-mark">🏢</div>
                   <div style={{ flex: 1 }}>
                     <div className="text-sm font-600">{job.title}</div>
                     <div className="text-xs text-muted">{job.company} · {job.location}</div>
@@ -186,7 +220,7 @@ export default function Dashboard() {
                   <button className="btn btn-primary btn-sm" onClick={() => handleApply(job)}>Apply</button>
                   <span className="badge badge-gray">{statusLabel}</span>
                 </div>
-              </div>
+              </motion.div>
             );
           })}
 
@@ -195,11 +229,13 @@ export default function Dashboard() {
               {autoApplyState.running ? "Auto Applying…" : "Auto Apply"}
             </button>
           )}
-        </div>
+        </motion.div>
 
-        {/* Application pipeline */}
-        <div className="card">
-          <div className="card-title">Application Pipeline</div>
+        <motion.div className="card glass-panel" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}>
+          <div className="card-title flex items-center justify-between" style={{ marginBottom: 12 }}>
+            <span>Application Pipeline</span>
+            <span className="mini-chip"><BriefcaseBusiness size={14} /> {stats?.total || 0}</span>
+          </div>
           {[
             { label: "Pending", val: stats?.pending || 0, color: "#64748b" },
             { label: "Tailored", val: stats?.tailored || 0, color: "#60a5fa" },
@@ -213,7 +249,7 @@ export default function Dashboard() {
               <div key={s.label} style={{ marginBottom: 12 }}>
                 <div className="flex justify-between text-sm mb-8">
                   <span style={{ color: s.color }}>{s.label}</span>
-                  <span className="text-muted">{s.val}</span>
+                  <span className="text-muted"><AnimatedCount value={s.val} /></span>
                 </div>
                 <div className="progress-bar">
                   <div className="progress-fill" style={{ width: `${pct}%`, background: s.color }} />
@@ -224,7 +260,7 @@ export default function Dashboard() {
           {!stats?.total && !loading && (
             <div className="text-muted text-sm">No applications tracked yet.</div>
           )}
-        </div>
+        </motion.div>
       </div>
     </div>
   );
