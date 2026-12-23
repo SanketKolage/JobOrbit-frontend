@@ -66,7 +66,7 @@ export const updateAppStatus = (id, data) => api.patch(`/applications/${id}/stat
 export const generateCoverLetter = (id) => api.post(`/applications/${id}/cover-letter`);
 export const updateCoverLetter = (id, content) => api.patch(`/applications/${id}/cover-letter`, { content });
 export const generateTailoring = (id) => api.post(`/applications/${id}/tailoring`);
-export const sendApplicationEmail = (id, to) => api.post(`/applications/${id}/send-email`, { to });
+export const sendApplicationEmail = (id, to, draft=false) => api.post(`/applications/${id}/send-email`, { to, draft });
 export const addFollowUp = (id, data) => api.post(`/applications/${id}/follow-up`, data);
 export const addInterview = (id, data) => api.post(`/applications/${id}/interview`, data);
 export const deleteApplication = (id) => api.delete(`/applications/${id}`);

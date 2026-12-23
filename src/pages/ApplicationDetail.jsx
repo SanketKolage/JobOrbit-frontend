@@ -73,6 +73,19 @@ export default function ApplicationDetail() {
     });
   }
 
+  async function downloadDraft() {
+    if (!emailTo) { setError("Enter recipient email."); return; }
+    run("Draft download",async()=>{
+      const {data}=await sendApplicationEmail(id,emailTo,true);
+      const bytes=Uint8Array.from(atob(data.draft), c=>c.charCodeAt(0));
+      const url=URL.createObjectURL(new Blob([bytes],{type:"message/rfc822"}));
+      const link=document.createElement("a");
+      link.href=url;link.download="JobOrbit-Application.eml";link.click();
+      setTimeout(()=>URL.revokeObjectURL(url),30000);
+      setEmailModal(false);
+    });
+  }
+
   async function handleSendEmail() {
     if (!emailTo) { setError("Enter recipient email."); return; }
     run("Sending email", async () => {
@@ -206,7 +219,7 @@ export default function ApplicationDetail() {
                 <button className="btn btn-outline w-full" onClick={handleGenTailoring} disabled={!!busy}>
                   {busy === "Analyzing resume" ? <><span className="spinner" /> Analyzing…</> : "🎯 Get Resume Tips"}
                 </button>
-                <button className="btn btn-success w-full" onClick={() => setEmailModal(true)} disabled={!app.coverLetter?.content}>
+                <button className="btn btn-success w-full" onClick={() => {setError("");setEmailModal(true);}} disabled={!app.coverLetter?.content}>
                   📧 Send Application Email
                 </button>
                 <button className="btn btn-outline w-full" onClick={() => setInterviewModal(true)}>
@@ -389,12 +402,12 @@ export default function ApplicationDetail() {
         <div className="modal-overlay" onClick={() => setEmailModal(false)}>
           <div className="modal" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
-              <div className="modal-title">Send Application Email</div>
+              <div className="modal-title">Send Application Email</div>{error && <p role="alert">{error}</p>}
               <button className="modal-close" onClick={() => setEmailModal(false)}>✕</button>
             </div>
             <div className="alert alert-info">
-              This will email your cover letter + resume attachment to the provided address.
-              Make sure EMAIL credentials are set in .env
+              Send your cover letter and résumé to the address below after reviewing both.
+              You can also download a draft to review and send in your email app.
             </div>
             <div className="form-group">
               <label className="form-label">Recipient Email (HR / recruiter)</label>
@@ -404,6 +417,7 @@ export default function ApplicationDetail() {
               <button className="btn btn-primary" onClick={handleSendEmail} disabled={!!busy}>
                 {busy === "Sending email" ? <><span className="spinner" /> Sending…</> : "📧 Send Email"}
               </button>
+              <button className="btn btn-outline" disabled={!!busy} onClick={downloadDraft}>Download draft</button>
               <button className="btn btn-outline" onClick={() => setEmailModal(false)}>Cancel</button>
             </div>
           </div>
