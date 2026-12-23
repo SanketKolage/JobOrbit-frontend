@@ -171,6 +171,10 @@ export default function Billing() {
         </label>)}
     </fieldset>}
     {isPaid && <p>{subscription.months ? `Paid ₹${subscription.amountPaise/100} once for ${subscription.months} ${subscription.months===1?"month":"months"}. No auto-renewal.` : subscription.cancelAtPeriodEnd ? "Auto-pay stopped." : "Monthly subscription."}</p>}
+    <p style={{margin:"14px 0",fontSize:14,lineHeight:1.6,overflowWrap:"anywhere"}}>
+      Refund requests are reviewed individually. <a href="#/help" style={{color:"#93c5fd",textDecoration:"underline"}}>Payment, cancellation and privacy details</a>
+      {" · "}<a href="mailto:sanketkolage777@gmail.com" style={{color:"#93c5fd",textDecoration:"underline"}}>sanketkolage777@gmail.com</a>
+    </p>
     {!isPaid && <label style={{display:"flex",gap:10,alignItems:"center",marginBottom:20}}>
       <input type="checkbox" disabled={locked} checked={acceptedTerms} onChange={e=>setAcceptedTerms(e.target.checked)} />
       {months ? "I agree to one payment for the selected period. There is no automatic renewal." : `I authorize up to ${cycles} monthly charges at the selected price. I can stop future renewals here at any time.`}

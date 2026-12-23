@@ -24,3 +24,9 @@
 .orbit-intro a {color:#94ceff;text-decoration:underline}
 @media(max-width:820px){.orbit-entry{grid-template-columns:minmax(0,1fr);max-width:560px;padding:24px 0}.orbit-login{grid-row:1}}
 @media(max-width:480px){.orbit-options{grid-template-columns:1fr}}
+
+.orbit-contact {padding-top:15px;border-top:1px solid #324158;font-size:.91rem;overflow-wrap:anywhere}
+.orbit-contact strong {color:#eef4ff}
+.orbit-contact p {margin-top:6px}
+.orbit-help {width:min(740px,92%);margin:auto;padding:28px 0}
+.orbit-help > a {margin-bottom:26px}

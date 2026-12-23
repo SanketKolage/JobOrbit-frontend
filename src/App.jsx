@@ -1,4 +1,4 @@
-import { Routes, Route, NavLink, Navigate } from "react-router-dom";
+import { Routes, Route, NavLink, Navigate, useLocation } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { BriefcaseBusiness, LayoutDashboard, LogOut, Search, Sparkles, UploadCloud, UserCircle2, CreditCard } from "lucide-react";
 import Dashboard from "./pages/Dashboard";
@@ -8,6 +8,7 @@ import Applications from "./pages/Applications";
 import ApplicationDetail from "./pages/ApplicationDetail";
 import Profile from "./pages/Profile";
 import Login from "./pages/Login";
+import LaunchInfo from "./pages/LaunchInfo";
 import Billing from "./pages/Billing";
 import api, { getCurrentUser } from "./api";
 
@@ -77,6 +78,7 @@ function AppShell({ user, onLogout }) {
 }
 
 export default function App() {
+  const location = useLocation();
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -114,6 +116,11 @@ export default function App() {
     localStorage.removeItem("job_applier_token");
     setUser(null);
   }
+
+  if (location.pathname === "/help") return <main className="orbit-help">
+    <a href={user?"#/billing":"#/"} className="btn btn-outline">{user?"Back to billing":"Back to sign in"}</a>
+    <LaunchInfo expanded />
+  </main>;
 
   if (loading) {
     return <div className="loading-scene">Loading…</div>;
