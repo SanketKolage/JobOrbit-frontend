@@ -9,7 +9,7 @@ import ApplicationDetail from "./pages/ApplicationDetail";
 import Profile from "./pages/Profile";
 import Login from "./pages/Login";
 import Billing from "./pages/Billing";
-import { getCurrentUser } from "./api";
+import api, { getCurrentUser } from "./api";
 
 const NAV = [
   { to: "/", icon: LayoutDashboard, label: "Dashboard" },
@@ -95,12 +95,22 @@ export default function App() {
       .finally(() => setLoading(false));
   }, []);
 
+  useEffect(() => {
+    const expire = () => setUser(null);
+    window.addEventListener("orbit-expired", expire);
+    return () => window.removeEventListener("orbit-expired", expire);
+  }, []);
+
   function handleAuthSuccess(payload) {
+    sessionStorage.setItem("orbit_refresh", payload.refreshToken);
     localStorage.setItem("job_applier_token", payload.token);
     setUser(payload.user);
   }
 
   function handleLogout() {
+    const token = localStorage.getItem("job_applier_token");
+    api.post("/auth/logout", {}, {headers:{Authorization: "Bearer " + token}}).catch(() => {});
+    sessionStorage.removeItem("orbit_refresh");
     localStorage.removeItem("job_applier_token");
     setUser(null);
   }

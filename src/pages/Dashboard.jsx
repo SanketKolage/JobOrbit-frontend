@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { ArrowUpRight, BriefcaseBusiness, Sparkles } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { getAppStats, getResumes, getJobs, createApplication } from "../api";
+import api, { getAppStats, getResumes, getJobs, createApplication } from "../api";
 
 function AnimatedCount({ value }) {
   const [display, setDisplay] = useState(value);
@@ -30,6 +30,10 @@ function AnimatedCount({ value }) {
 }
 
 export default function Dashboard() {
+  const [alert, setAlert] = useState(null);
+  useEffect(() => {
+    api.get("/notifications").then(({ data }) => setAlert(data.notifications.find(n => !n.isRead && n.metadata?.route === "/jobs"))).catch(() => {});
+  }, []);
   const navigate = useNavigate();
   const [stats, setStats] = useState(null);
   const [resumes, setResumes] = useState([]);
@@ -88,6 +92,11 @@ export default function Dashboard() {
 
   return (
     <div>
+      {alert && <div className="alert alert-success">{alert.message}
+        <button className="btn btn-sm" onClick={() => {
+          api.patch("/notifications/" + alert._id + "/read").catch(() => {});
+          navigate("/jobs");
+        }}>View matches</button></div>}
       <div className="page-header">
         <div className="page-title">Dashboard</div>
         <div className="page-sub">Your job search at a glance</div>

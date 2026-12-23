@@ -33,6 +33,8 @@ export default function Login({ onAuthSuccess }) {
   return (
     <div style={{ minHeight: "100vh", display: "grid", placeItems: "center", background: "#0b1020" }}>
       <div className="card" style={{ width: 420, maxWidth: "90vw" }}>
+        <div className="sidebar-logo" style={{marginBottom:12}}>Job<span>Orbit</span></div>
+        <p style={{marginBottom:20}}>Find openings, compare your résumé and track your applications.</p>
         <div className="page-title" style={{ marginBottom: 18 }}>{mode === "login" ? "Welcome back" : "Create your account"}</div>
 
         <div className="tabs" style={{ marginBottom: 20 }}>
@@ -70,10 +72,10 @@ export default function Login({ onAuthSuccess }) {
             <label className="form-label">Password</label>
             <input
               className="form-input"
-              type="password"
+              type="password" required minLength={mode === "signup" ? 10 : 1}
               value={form.password}
               onChange={(e) => setForm({ ...form, password: e.target.value })}
-              placeholder="••••••••"
+              placeholder={mode === "signup" ? "At least 10 characters" : "Password"}
             />
           </div>
 
@@ -81,6 +83,7 @@ export default function Login({ onAuthSuccess }) {
             {busy ? "Please wait…" : mode === "login" ? "Login" : "Create account"}
           </button>
         </form>
+        <p className="text-muted" style={{marginTop:18}}>Start free · Premium ₹149/month · Pro ₹249/month</p>
       </div>
     </div>
   );

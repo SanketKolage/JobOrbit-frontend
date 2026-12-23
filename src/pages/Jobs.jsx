@@ -70,7 +70,7 @@ function JobCard({ job, onSave, onHide, onApply, resumeId }) {
       <div className="job-actions">
         {resumeId && (
           <button className="btn btn-primary btn-sm" onClick={apply} disabled={applying || isTracked}>
-            {applying ? <span className="spinner" /> : isTracked ? "✓ Tracked" : "➕ Prepare application"}
+            {applying ? <span className="spinner" /> : isTracked ? "✓ Tracked" : "Track application"}
           </button>
         )}
         {job.applyUrl && (
@@ -144,7 +144,7 @@ export default function Jobs() {
       }
     } catch (err) {
       setJobs([]);
-      setError(err.response?.data?.message || err.message || "Search failed. Check your RAPIDAPI_KEY in .env");
+      setError(err.response?.data?.message || err.message || "Search is temporarily unavailable. Try again shortly.");
     } finally {
       setSearching(false);
       searchLockRef.current = false;

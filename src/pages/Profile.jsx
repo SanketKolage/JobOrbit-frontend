@@ -47,6 +47,7 @@ function makeProfileView(profile) {
 }
 
 export default function Profile() {
+  const [original, setOriginal] = useState({});
   const [profile, setProfile] = useState(emptyProfile);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -60,6 +61,7 @@ export default function Profile() {
   async function fetchProfile() {
     try {
       const res = await getProfile();
+      setOriginal(res.data.profile || {});
       setProfile(makeProfileView(res.data.profile || {}));
     } catch (err) {
       setError(err.response?.data?.message || "Could not load profile");
@@ -93,7 +95,19 @@ export default function Profile() {
         },
       };
 
+      const previous = makeProfileView(original);
+      const parsers = {
+        education: line => { const [degree, institution] = line.split(" @ "); return { degree, institution }; },
+        workExperience: line => { const [title, company] = line.split(" @ "); return { title, company }; },
+        projects: line => { const [name, ...rest] = line.split(": "); return { name, description: rest.join(": ") }; },
+        certifications: line => { const [name, issuer] = line.replace(/\)$/, "").split(" ("); return { name, issuer }; },
+      };
+      for (const [key, parse] of Object.entries(parsers)) {
+        if (profile[key] === previous[key]) delete payload[key];
+        else payload[key] = profile[key].split("\n").map(v => v.trim()).filter(Boolean).map(parse);
+      }
       const res = await updateProfile(payload);
+      setOriginal(res.data.profile || {});
       setProfile(makeProfileView(res.data.profile || payload));
       setMessage("Profile saved successfully.");
     } catch (err) {
@@ -108,6 +122,7 @@ export default function Profile() {
     setError("");
     try {
       const res = await syncProfileFromResume();
+      setOriginal(res.data.profile || {});
       setProfile(makeProfileView(res.data.profile || {}));
       setMessage("Profile synced from the latest parsed resume.");
     } catch (err) {
@@ -285,9 +300,12 @@ export default function Profile() {
           <div className="form-group mt-16">
             <label className="flex items-center" style={{ gap: 10 }}>
               <input type="checkbox" checked={Boolean(profile.jobAlertsEnabled)} onChange={(e) => setProfile({ ...profile, jobAlertsEnabled: e.target.checked })} />
-              <span className="form-label" style={{ margin: 0 }}>Enable scheduled job alerts (Job Orbit Pro)</span>
+              <span className="form-label" style={{ margin: 0 }}>Enable scheduled job alerts (Premium or Pro)</span></label>
+            <label style={{display:"flex", gap:8, marginTop:16}}>
+              <input type="checkbox" disabled={!profile.jobAlertsEnabled} checked={Boolean(profile.prepareMatches && profile.jobAlertsEnabled)} onChange={e => setProfile({...profile, prepareMatches:e.target.checked})} />
+              <span>Pro · Prepare up to five new matches per run with my latest parsed résumé. I’ll review and submit each application.</span>
             </label>
-            <div className="text-xs text-muted" style={{ marginTop: 6 }}>Job Orbit checks for matching listings about every six hours and adds new matches to Find Jobs. Complete each application on the employer’s website.</div>
+            <div className="text-xs text-muted" style={{ marginTop: 6 }}>Job Orbit checks for matching listings when the service is awake and six hours have passed since the last check and adds new matches to Find Jobs. Complete each application on the employer’s website.</div>
           </div>
 
           <div className="mt-16">
