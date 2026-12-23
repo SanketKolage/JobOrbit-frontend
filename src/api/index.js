@@ -1,7 +1,7 @@
 import axios from "axios";
 
 const api = axios.create({
-  baseURL: "/api",
+  baseURL: import.meta.env.VITE_API_URL || "/api",
   timeout: 20000,
 });
 
@@ -55,5 +55,10 @@ export const syncProfileFromResume = () => api.post("/profile/sync-from-resume")
 export const login = (payload) => api.post("/auth/login", payload);
 export const signup = (payload) => api.post("/auth/signup", payload);
 export const getCurrentUser = () => api.get("/auth/me");
+export const getPlans = () => api.get("/subscription/plans");
+export const getSubscription = () => api.get("/subscription/me");
+export const createSubscriptionCheckout = (payload) => api.post("/subscription/checkout", payload);
+export const verifySubscriptionCheckout = (payload) => api.post("/subscription/verify", payload);
+export const cancelSubscription = (cancelAtCycleEnd = true) => api.post("/subscription/cancel", { cancelAtCycleEnd });
 
 export default api;

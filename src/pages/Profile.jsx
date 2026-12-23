@@ -25,6 +25,7 @@ const emptyProfile = {
   portfolioUrl: "",
   githubUrl: "",
   linkedInUrl: "",
+  jobAlertsEnabled: false,
 };
 
 function makeProfileView(profile) {
@@ -279,6 +280,14 @@ export default function Profile() {
               <label className="form-label">LinkedIn URL</label>
               <input className="form-input" value={profile.linkedInUrl} onChange={(e) => setProfile({ ...profile, linkedInUrl: e.target.value })} />
             </div>
+          </div>
+
+          <div className="form-group mt-16">
+            <label className="flex items-center" style={{ gap: 10 }}>
+              <input type="checkbox" checked={Boolean(profile.jobAlertsEnabled)} onChange={(e) => setProfile({ ...profile, jobAlertsEnabled: e.target.checked })} />
+              <span className="form-label" style={{ margin: 0 }}>Enable scheduled job alerts (Job Orbit Pro)</span>
+            </label>
+            <div className="text-xs text-muted" style={{ marginTop: 6 }}>Job Orbit checks for matching listings about every six hours and adds new matches to Find Jobs. Complete each application on the employer’s website.</div>
           </div>
 
           <div className="mt-16">

@@ -70,7 +70,7 @@ function JobCard({ job, onSave, onHide, onApply, resumeId }) {
       <div className="job-actions">
         {resumeId && (
           <button className="btn btn-primary btn-sm" onClick={apply} disabled={applying || isTracked}>
-            {applying ? <span className="spinner" /> : isTracked ? "✓ Tracked" : "➕ Track & Apply"}
+            {applying ? <span className="spinner" /> : isTracked ? "✓ Tracked" : "➕ Prepare application"}
           </button>
         )}
         {job.applyUrl && (
@@ -114,11 +114,7 @@ export default function Jobs() {
       .catch(() => {});
 
     fetchJobs();
-    const interval = setInterval(() => {
-      if (!searching) fetchJobs();
-    }, 20000);
-    return () => clearInterval(interval);
-  }, [searching]);
+  }, []);
 
   async function fetchJobs(params = {}) {
     try {

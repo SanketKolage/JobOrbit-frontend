@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { ArrowUpRight, BriefcaseBusiness, Sparkles } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { getAppStats, getResumes, getJobs, createApplication, autoApplyJobs } from "../api";
+import { getAppStats, getResumes, getJobs, createApplication } from "../api";
 
 function AnimatedCount({ value }) {
   const [display, setDisplay] = useState(value);
@@ -36,7 +36,6 @@ export default function Dashboard() {
   const [topJobs, setTopJobs] = useState([]);
   const [jobStatuses, setJobStatuses] = useState({});
   const [loading, setLoading] = useState(true);
-  const [autoApplyState, setAutoApplyState] = useState({ running: false, message: "", progress: 0, total: 0 });
 
   const loadDashboardData = async () => {
     const [statsRes, resumesRes, jobsRes] = await Promise.all([
@@ -53,8 +52,6 @@ export default function Dashboard() {
 
   useEffect(() => {
     loadDashboardData();
-    const interval = setInterval(loadDashboardData, 18000);
-    return () => clearInterval(interval);
   }, []);
 
   const activeResume = resumes[0];
@@ -69,54 +66,16 @@ export default function Dashboard() {
 
     try {
       await createApplication({ resumeId: activeResume._id, jobId: job._id });
-      setJobStatuses((prev) => ({ ...prev, [job._id]: "applied" }));
+      setJobStatuses((prev) => ({ ...prev, [job._id]: "ready" }));
       await loadDashboardData();
     } catch (err) {
       if (err.response?.status === 409) {
-        setJobStatuses((prev) => ({ ...prev, [job._id]: "applied" }));
+        setJobStatuses((prev) => ({ ...prev, [job._id]: "ready" }));
         await loadDashboardData();
         return;
       }
 
       setJobStatuses((prev) => ({ ...prev, [job._id]: "manual_action_required" }));
-    }
-  }
-
-  async function handleAutoApply() {
-    if (!activeResume?._id || !topJobs.length) return;
-
-    const eligibleJobs = topJobs.filter((job) => !(jobStatuses[job._id] === "applied" || jobStatuses[job._id] === "manual_action_required"));
-    if (!eligibleJobs.length) {
-      setAutoApplyState({ running: false, message: "No eligible jobs to auto-apply to.", progress: 0, total: 0 });
-      return;
-    }
-
-    setAutoApplyState({ running: true, message: "Starting auto apply…", progress: 0, total: eligibleJobs.length });
-
-    try {
-      const res = await autoApplyJobs({ resumeId: activeResume._id, jobIds: eligibleJobs.map((job) => job._id) });
-      const results = Array.isArray(res.data?.results) ? res.data.results : [];
-      const nextStatuses = { ...jobStatuses };
-
-      for (const result of results) {
-        nextStatuses[result.jobId] = result.status || "failed";
-      }
-
-      setJobStatuses(nextStatuses);
-      setAutoApplyState({
-        running: false,
-        message: `Processed ${results.length} jobs.`,
-        progress: results.length,
-        total: eligibleJobs.length,
-      });
-      await loadDashboardData();
-    } catch (err) {
-      setAutoApplyState({
-        running: false,
-        message: err.response?.data?.message || "Auto apply could not run for the selected jobs.",
-        progress: 0,
-        total: eligibleJobs.length,
-      });
     }
   }
 
@@ -188,15 +147,9 @@ export default function Dashboard() {
             </div>
           )}
 
-          {autoApplyState.message && (
-            <div className="text-sm text-muted mb-12">
-              {autoApplyState.running ? "⏳ " : "✓ "}{autoApplyState.message}
-            </div>
-          )}
-
           {topJobs.map((job) => {
             const status = jobStatuses[job._id] || "new";
-            const statusLabel = status === "manual_action_required" ? "Manual Action Required" : status === "applying" ? "Applying" : status === "applied" ? "Applied" : status === "failed" ? "Failed" : "New";
+            const statusLabel = status === "ready" ? "Ready to review" : status === "manual_action_required" ? "Manual action required" : "New";
 
             return (
               <motion.div key={job._id} className="job-mini glass-panel" layout initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
@@ -217,18 +170,13 @@ export default function Dashboard() {
                   {job.applyUrl && (
                     <a href={job.applyUrl} target="_blank" rel="noreferrer" className="btn btn-success btn-sm">View Job</a>
                   )}
-                  <button className="btn btn-primary btn-sm" onClick={() => handleApply(job)}>Apply</button>
+                  <button className="btn btn-primary btn-sm" onClick={() => handleApply(job)}>Prepare application</button>
                   <span className="badge badge-gray">{statusLabel}</span>
                 </div>
               </motion.div>
             );
           })}
 
-          {topJobs.length > 0 && (
-            <button className="btn btn-primary btn-sm mt-12" onClick={handleAutoApply} disabled={autoApplyState.running}>
-              {autoApplyState.running ? "Auto Applying…" : "Auto Apply"}
-            </button>
-          )}
         </motion.div>
 
         <motion.div className="card glass-panel" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}>

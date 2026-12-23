@@ -1,6 +1,6 @@
 import { Routes, Route, NavLink, Navigate } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { BriefcaseBusiness, LayoutDashboard, LogOut, Search, Sparkles, UploadCloud, UserCircle2 } from "lucide-react";
+import { BriefcaseBusiness, LayoutDashboard, LogOut, Search, Sparkles, UploadCloud, UserCircle2, CreditCard } from "lucide-react";
 import Dashboard from "./pages/Dashboard";
 import Upload from "./pages/Upload";
 import Jobs from "./pages/Jobs";
@@ -8,6 +8,7 @@ import Applications from "./pages/Applications";
 import ApplicationDetail from "./pages/ApplicationDetail";
 import Profile from "./pages/Profile";
 import Login from "./pages/Login";
+import Billing from "./pages/Billing";
 import { getCurrentUser } from "./api";
 
 const NAV = [
@@ -16,6 +17,7 @@ const NAV = [
   { to: "/profile", icon: UserCircle2, label: "Profile" },
   { to: "/jobs", icon: Search, label: "Find Jobs" },
   { to: "/applications", icon: BriefcaseBusiness, label: "Applications" },
+  { to: "/billing", icon: CreditCard, label: "Plan & billing" },
 ];
 
 function Sidebar({ user, onLogout }) {
@@ -24,7 +26,7 @@ function Sidebar({ user, onLogout }) {
       <div className="sidebar-header">
         <div className="brand-mark"><Sparkles size={18} /></div>
         <div>
-          <div className="sidebar-logo">Auto<span>Apply</span></div>
+          <div className="sidebar-logo">Job<span>Orbit</span></div>
           <div className="brand-subtitle">AI Job OS</div>
         </div>
       </div>
@@ -66,6 +68,7 @@ function AppShell({ user, onLogout }) {
           <Route path="/jobs" element={<Jobs />} />
           <Route path="/applications" element={<Applications />} />
           <Route path="/applications/:id" element={<ApplicationDetail />} />
+          <Route path="/billing" element={<Billing />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
