@@ -13,8 +13,8 @@ function loadRazorpay() {
 }
 
 const benefits = {
-  premium: ["Profile matched job alerts", "AI job fit scoring", "Application tracking"],
-  pro: ["Everything in Premium", "AI application preparation", "Cover letter and resume tailoring tools"],
+  premium: ["Profile matched job alerts", "Job fit scoring", "Application tracking"],
+  pro: ["Everything in Premium", "AI cover letter generation", "Tailored resume suggestions"],
 };
 
 export default function Billing() {
