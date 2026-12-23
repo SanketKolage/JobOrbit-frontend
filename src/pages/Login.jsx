@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { login as loginRequest, signup as signupRequest } from "../api";
+import api, { login as loginRequest, signup as signupRequest } from "../api";
 
 export default function Login({ onAuthSuccess }) {
   const navigate = useNavigate();
@@ -9,12 +9,32 @@ export default function Login({ onAuthSuccess }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
+  const [code,setCode] = useState("");
+  const [notice,setNotice] = useState("");
+  const recovering = mode === "request" || mode === "reset";
+  function changeMode(next) {
+    setError(""); setNotice(""); setCode("");
+    setForm(current=>({...current,password:""}));
+    setMode(next);
+  }
   async function handleSubmit(e) {
     e.preventDefault();
     setError("");
     setBusy(true);
 
     try {
+      if (mode === "request") {
+        const {data}=await api.post("/auth/forgot-password",{email:form.email});
+        changeMode("reset");
+        setNotice(data.message);
+        return;
+      }
+      if (mode === "reset") {
+        const {data}=await api.post("/auth/reset-password",{email:form.email,code:code.trim(),password:form.password});
+        changeMode("login");
+        setNotice(data.message);
+        return;
+      }
       const payload = mode === "login"
         ? await loginRequest({ email: form.email, password: form.password })
         : await signupRequest({ name: form.name, email: form.email, password: form.password });
@@ -35,13 +55,13 @@ export default function Login({ onAuthSuccess }) {
       <div className="card" style={{ width: 420, maxWidth: "90vw" }}>
         <div className="sidebar-logo" style={{marginBottom:12}}>Job<span>Orbit</span></div>
         <p style={{marginBottom:20}}>Find openings, compare your résumé and track your applications.</p>
-        <div className="page-title" style={{ marginBottom: 18 }}>{mode === "login" ? "Welcome back" : "Create your account"}</div>
+        <div className="page-title" style={{ marginBottom: 18 }}>{recovering ? "Reset your password" : mode === "login" ? "Welcome back" : "Create your account"}</div>
 
-        <div className="tabs" style={{ marginBottom: 20 }}>
-          <div className={`tab ${mode === "login" ? "active" : ""}`} onClick={() => setMode("login")}>Login</div>
-          <div className={`tab ${mode === "signup" ? "active" : ""}`} onClick={() => setMode("signup")}>Sign up</div>
-        </div>
-
+        {!recovering && <div className="tabs" style={{ marginBottom: 20 }}>
+          {["login","signup"].map(item=><button key={item} type="button" disabled={busy} className={`tab ${mode === item ? "active" : ""}`} onClick={() => changeMode(item)}>{item==="login"?"Login":"Sign up"}</button>)}
+        </div>}
+        {notice && <p role="status" className="alert alert-success">{notice}</p>}
+        {mode==="request" && <p style={{marginBottom:16}}>Enter your account email to receive a code valid for 15 minutes.</p>}
         {error && <div className="alert alert-error">{error}</div>}
 
         <form onSubmit={handleSubmit}>
@@ -61,28 +81,34 @@ export default function Login({ onAuthSuccess }) {
             <label className="form-label">Email</label>
             <input
               className="form-input"
-              type="email"
+              type="email" required autoComplete="email"
               value={form.email}
               onChange={(e) => setForm({ ...form, email: e.target.value })}
               placeholder="you@example.com"
             />
           </div>
 
-          <div className="form-group">
-            <label className="form-label">Password</label>
+          {mode==="reset" && <label className="form-group" style={{display:"block"}}>
+            <span className="form-label">Email code</span>
+            <input className="form-input" required autoComplete="one-time-code" placeholder="Paste the code from your email" value={code} onChange={e=>setCode(e.target.value)} />
+          </label>}
+          {mode!=="request" && <div className="form-group">
+            <label className="form-label">{mode==="reset"?"New password":"Password"}</label>
             <input
               className="form-input"
-              type="password" required minLength={mode === "signup" ? 10 : 1}
+              type="password" required autoComplete={mode==="login"?"current-password":"new-password"} minLength={mode !== "login" ? 10 : 1}
               value={form.password}
               onChange={(e) => setForm({ ...form, password: e.target.value })}
-              placeholder={mode === "signup" ? "At least 10 characters" : "Password"}
+              placeholder={mode !== "login" ? "At least 10 characters" : "Password"}
             />
-          </div>
+          </div>}
 
           <button className="btn btn-primary w-full" type="submit" disabled={busy}>
-            {busy ? "Please wait…" : mode === "login" ? "Login" : "Create account"}
+            {busy ? "Please wait…" : ({login:"Login",signup:"Create account",request:"Email my code",reset:"Update password"})[mode]}
           </button>
         </form>
+        {mode !== "signup" && <button type="button" disabled={busy} style={{marginTop:12}} className="btn btn-outline w-full" onClick={()=>changeMode(recovering?"login":"request")}>{recovering?"Back to login":"Forgot password?"}</button>}
+        {mode === "reset" && <button type="button" disabled={busy} className="btn btn-outline w-full" onClick={()=>changeMode("request")}>Request another code</button>}
         <p className="text-muted" style={{marginTop:18}}>Start free · Premium ₹149/month · Pro ₹249/month</p>
       </div>
     </div>
