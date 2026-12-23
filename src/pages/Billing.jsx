@@ -20,6 +20,7 @@ const benefits = {
 export default function Billing() {
   const [testMode, setTestMode] = useState(true);
   const [plans, setPlans] = useState([]);
+  const [cycles,setCycles] = useState(120);
   const [policyVersion, setPolicyVersion] = useState("");
   const [subscription, setSubscription] = useState(null);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
@@ -78,6 +79,7 @@ export default function Billing() {
     if (plansResult.status === "fulfilled") {
       setPlans(plansResult.value.data.plans.filter((item) => item.id !== "free"));
       setTestMode(plansResult.value.data.mode !== "live");
+      setCycles(plansResult.value.data.maxMonthlyCharges || 120);
       setPolicyVersion(plansResult.value.data.policyVersion || "");
     } else {
       setPlans([
@@ -159,7 +161,7 @@ export default function Billing() {
     <header className="page-header"><div className="page-title">Plan & billing</div><div className="page-sub">Choose how long you want access.</div></header>
     {notice && <div className="alert alert-success">{notice}</div>}{error && <div className="alert alert-error">{error}</div>}
     <p className="text-xs text-muted">Current plan: <strong>{subscription ? isPaid ? subscription.plan : "free" : "loading"}</strong> · Status: <strong>{isPaid && subscription.months ? "active · prepaid" : subscription?.status || "loading"}</strong>
-      {subscription?.paidThrough && <> · Paid through {new Date(subscription.paidThrough).toLocaleDateString()}</>}
+      {subscription?.paidThrough && <> · Current period ends {new Date(subscription.paidThrough).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"})}</>}
     </p>
     {!isPaid && <fieldset disabled={locked || !!open} style={{border:0,padding:0,margin:"22px 0",display:"flex",gap:12,flexWrap:"wrap"}}>
       <legend style={{marginBottom:12,fontWeight:600}}>Billing options</legend>
@@ -171,14 +173,14 @@ export default function Billing() {
     {isPaid && <p>{subscription.months ? `Paid ₹${subscription.amountPaise/100} once for ${subscription.months} ${subscription.months===1?"month":"months"}. No auto-renewal.` : subscription.cancelAtPeriodEnd ? "Auto-pay stopped." : "Monthly subscription."}</p>}
     {!isPaid && <label style={{display:"flex",gap:10,alignItems:"center",marginBottom:20}}>
       <input type="checkbox" disabled={locked} checked={acceptedTerms} onChange={e=>setAcceptedTerms(e.target.checked)} />
-      {months ? "I agree to one payment for the selected period. There is no automatic renewal." : "I authorize monthly charges at the selected price until I cancel."}
+      {months ? "I agree to one payment for the selected period. There is no automatic renewal." : `I authorize up to ${cycles} monthly charges at the selected price. I can stop future renewals here at any time.`}
     </label>}
     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(260px, 100%), 1fr))", gap: 16, maxWidth: 900 }}>
       {plans.map((plan) => <article className="card" key={plan.id}>
         <div className="card-title">{plan.name}</div>
         <h2 style={{ margin: "20px 0 8px" }}>₹{plan.price*(isPaid ? 1 : months || 1)}<small className="text-muted">{isPaid || !months ? " / month" : months===1 ? " for 1 month" : " for 2 months"}</small></h2>
         <ul>{(benefits[plan.id] || []).map((feature) => <li key={feature}>{feature}</li>)}</ul>
-        <p className="text-xs text-muted">{!isPaid && (months ? "Pay once. Access ends automatically." : "Renews monthly. Cancel here at any time.")}</p>
+        <p className="text-xs text-muted">{!isPaid && (months ? "Pay once. Access ends automatically." : `₹${plan.price} each month for up to ${cycles} payments. Cancel anytime.`)}</p>
         <button className="btn btn-primary" disabled={locked || !acceptedTerms || !plan.checkoutAvailable || !subscription || isPaid || (open && (subscription.status !== "created" || subscription.plan !== plan.id))} onClick={() => subscribe(plan)}>
           {busy === plan.id ? "Opening checkout…" : isPaid ? subscription.plan === plan.id ? "Current plan" : "Available after expiry" : open && subscription.plan===plan.id ? "Resume checkout" : months ? `Pay ₹${plan.price*months} once` : `Subscribe to ${plan.name}`}
         </button>
