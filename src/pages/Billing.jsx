@@ -27,6 +27,48 @@ export default function Billing() {
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
 
+  const [awaitingCharge, setAwaitingCharge] = useState(null);
+
+  useEffect(() => {
+    if (!awaitingCharge) return;
+    let stopped = false;
+    let timer;
+    let attempts = 0;
+    async function poll() {
+      attempts++;
+      try {
+        const { data } = await getSubscription();
+        if (stopped) return;
+        const current = data.subscription;
+        if (current.providerSubscriptionId !== awaitingCharge) {
+          setAwaitingCharge(null);
+          return;
+        }
+        setSubscription(current);
+        if (new Date(current.paidThrough) > new Date()) {
+          setNotice("Your " + current.plan + " subscription is active.");
+          setAwaitingCharge(null);
+          return;
+        }
+        if (["cancelled", "expired", "halted"].includes(current.status)) {
+          setNotice("Subscription " + current.status + ". Check your billing status before retrying.");
+          setAwaitingCharge(null);
+          return;
+        }
+      } catch {
+        // A temporary network failure should not interrupt confirmation.
+      }
+      if (stopped) return;
+      if (attempts < 20) timer = setTimeout(poll, 3000);
+      else {
+        setNotice("Still waiting for payment confirmation. Refresh status in a few minutes before trying again.");
+        setAwaitingCharge(null);
+      }
+    }
+    poll();
+    return () => { stopped = true; clearTimeout(timer); };
+  }, [awaitingCharge]);
+
   async function refresh() {
     const [plansResult, subscriptionResult] = await Promise.allSettled([getPlans(), getSubscription()]);
     if (plansResult.status === "fulfilled") {
@@ -59,7 +101,7 @@ export default function Billing() {
           try {
             const result = await verifySubscriptionCheckout(response);
             setNotice(result.data.message);
-            await refresh();
+            setAwaitingCharge(data.subscriptionId);
           } catch (err) { setError(err.response?.data?.message || "Payment could not be verified."); }
           finally { setBusy(false); }
         },
@@ -94,7 +136,7 @@ export default function Billing() {
         <h2 style={{ margin: "20px 0 8px" }}>₹{plan.price}<small className="text-muted"> / month</small></h2>
         <ul>{(benefits[plan.id] || []).map((feature) => <li key={feature}>{feature}</li>)}</ul>
         <p className="text-xs text-muted">Renews monthly at ₹{plan.price} until you cancel. You can stop future renewals from this page.</p>
-        <button className="btn btn-primary" disabled={busy || !acceptedTerms || !plan.checkoutAvailable || !subscription || isPaid || (open && (subscription.status !== "created" || subscription.plan !== plan.id))} onClick={() => subscribe(plan)}>
+        <button className="btn btn-primary" disabled={busy || Boolean(awaitingCharge) || !acceptedTerms || !plan.checkoutAvailable || !subscription || isPaid || (open && (subscription.status !== "created" || subscription.plan !== plan.id))} onClick={() => subscribe(plan)}>
           {busy ? "Opening checkout…" : subscription?.plan === plan.id && isPaid ? "Current plan" : `Subscribe to ${plan.name}`}
         </button>
         {!plan.checkoutAvailable && <p className="text-xs text-muted">Checkout is being configured for this plan.</p>}
@@ -104,7 +146,7 @@ export default function Billing() {
       <input type="checkbox" checked={acceptedTerms} onChange={(event) => setAcceptedTerms(event.target.checked)} />
       <span className="text-xs text-muted">I authorize monthly recurring payments for the selected plan until I cancel. The amount is shown above. I understand I can stop future renewals here; access remains until the paid period ends. Applications are prepared for my review and submitted by me on the employer’s site.</span>
     </label>
-    {open && !subscription?.cancelAtPeriodEnd && <button className="btn btn-outline" disabled={busy} style={{ marginTop: 16 }} onClick={cancel}>{isPaid ? "Cancel future renewals" : "Cancel pending subscription"}</button>}
+    {open && !subscription?.cancelAtPeriodEnd && <button className="btn btn-outline" disabled={busy || Boolean(awaitingCharge)} style={{ marginTop: 16 }} onClick={cancel}>{isPaid ? "Cancel future renewals" : "Cancel pending subscription"}</button>}
     {subscription?.cancelAtPeriodEnd && <p className="text-xs text-muted">Future renewal is cancelled. Access ends on {subscription.paidThrough ? new Date(subscription.paidThrough).toLocaleDateString() : "the recorded paid-through date"}.</p>}
   </section>;
 }
