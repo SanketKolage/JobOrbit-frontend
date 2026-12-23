@@ -301,7 +301,7 @@ export default function ApplicationDetail() {
             </button>
           </div>
 
-          {!app.resumeTailoring && !busy && (
+          {!app.resumeTailoring?.generatedAt && !busy && (
             <div className="empty-state">
               <div className="empty-state-icon">🎯</div>
               <div className="empty-state-text">No tips yet</div>
@@ -309,7 +309,7 @@ export default function ApplicationDetail() {
             </div>
           )}
 
-          {app.resumeTailoring && (
+          {app.resumeTailoring?.generatedAt && (
             <div className="grid-2" style={{ gap: 16 }}>
               <div className="card">
                 <div className="card-title">Priority Actions</div>
@@ -317,16 +317,16 @@ export default function ApplicationDetail() {
                   <div key={i} className="text-sm" style={{ marginBottom: 8, color: "#fbbf24" }}>⚡ {a}</div>
                 ))}
                 <div className="mt-12">
-                  <div className="text-muted text-xs mb-8">ATS SCORE ESTIMATE</div>
+                  <div className="text-muted text-xs mb-8">ESTIMATED MATCH</div>
                   <div className="progress-bar">
                     <div className="progress-fill" style={{ width: `${app.resumeTailoring.atsScore || 0}%`, background: "#2563eb" }} />
                   </div>
-                  <div className="text-sm mt-8">{app.resumeTailoring.atsScore}% ATS compatibility</div>
+                  <div className="text-sm mt-8">{Number.isFinite(app.resumeTailoring.atsScore) ? app.resumeTailoring.atsScore + "% estimated fit" : "Run the analysis for an updated estimate."}</div>
                 </div>
               </div>
 
               <div className="card">
-                <div className="card-title">Keywords to Add</div>
+                <div className="card-title">Keywords to review</div>
                 {(app.resumeTailoring.keywordsToAdd || []).map((k) => (
                   <span key={k} className="tag" style={{ background: "#1e3a6e", color: "#60a5fa" }}>{k}</span>
                 ))}

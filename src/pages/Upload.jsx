@@ -28,10 +28,10 @@ export default function Upload() {
     formData.append("resume", file);
 
     try {
-      await uploadResume(formData, (e) => {
+      const result = await uploadResume(formData, (e) => {
         setProgress(Math.round((e.loaded / e.total) * 100));
       });
-      setSuccess("✅ Resume uploaded and parsed by AI successfully!");
+      setSuccess(result.data.message || "Resume uploaded.");
       fetchResumes();
     } catch (err) {
       setError(err.response?.data?.message || "Upload failed. Try again.");
@@ -59,7 +59,7 @@ export default function Upload() {
     <div>
       <div className="page-header">
         <div className="page-title">Resume Manager</div>
-        <div className="page-sub">Upload your resume — AI will parse and extract your profile automatically</div>
+        <div className="page-sub">Your résumé text is processed by an external AI provider. Remove sensitive information before uploading.</div>
       </div>
 
       {error && <div className="alert alert-error">{error}</div>}
