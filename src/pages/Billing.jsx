@@ -27,10 +27,18 @@ export default function Billing() {
   const [error, setError] = useState("");
 
   async function refresh() {
-    const [plansResponse, subscriptionResponse] = await Promise.all([getPlans(), getSubscription()]);
-    setPlans(plansResponse.data.plans.filter((item) => item.id !== "free"));
-    setPolicyVersion(plansResponse.data.policyVersion || "");
-    setSubscription(subscriptionResponse.data.subscription);
+    const [plansResult, subscriptionResult] = await Promise.allSettled([getPlans(), getSubscription()]);
+    if (plansResult.status === "fulfilled") {
+      setPlans(plansResult.value.data.plans.filter((item) => item.id !== "free"));
+      setPolicyVersion(plansResult.value.data.policyVersion || "");
+    } else {
+      setPlans([
+        { id: "premium", name: "Job Orbit Premium", price: 149, currency: "INR", interval: "month", checkoutAvailable: false },
+        { id: "pro", name: "Job Orbit Pro", price: 249, currency: "INR", interval: "month", checkoutAvailable: false },
+      ]);
+      setError("Billing is temporarily unavailable while the Job Orbit API database connection is repaired.");
+    }
+    if (subscriptionResult.status === "fulfilled") setSubscription(subscriptionResult.value.data.subscription);
   }
   useEffect(() => { refresh().catch((err) => setError(err.response?.data?.message || "Could not load billing details.")); }, []);
 
