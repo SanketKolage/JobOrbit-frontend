@@ -168,12 +168,12 @@ export default function Billing() {
           <input type="radio" name="duration" checked={months===value} onChange={()=>{setMonths(value);setAcceptedTerms(false);setNotice("");}} /> {label}
         </label>)}
     </fieldset>}
-    {isPaid && <p>{subscription.months ? "One-time payment. Your access expires automatically." : subscription.cancelAtPeriodEnd ? "Auto-pay stopped." : "Monthly subscription."}</p>}
+    {isPaid && <p>{subscription.months ? `Paid ₹${subscription.amountPaise/100} once for ${subscription.months} ${subscription.months===1?"month":"months"}. No auto-renewal.` : subscription.cancelAtPeriodEnd ? "Auto-pay stopped." : "Monthly subscription."}</p>}
     {!isPaid && <label style={{display:"flex",gap:10,alignItems:"center",marginBottom:20}}>
       <input type="checkbox" disabled={locked} checked={acceptedTerms} onChange={e=>setAcceptedTerms(e.target.checked)} />
       {months ? "I agree to one payment for the selected period. There is no automatic renewal." : "I authorize monthly charges at the selected price until I cancel."}
     </label>}
-    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 16, maxWidth: 900 }}>
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(260px, 100%), 1fr))", gap: 16, maxWidth: 900 }}>
       {plans.map((plan) => <article className="card" key={plan.id}>
         <div className="card-title">{plan.name}</div>
         <h2 style={{ margin: "20px 0 8px" }}>₹{plan.price*(isPaid ? 1 : months || 1)}<small className="text-muted">{isPaid || !months ? " / month" : months===1 ? " for 1 month" : " for 2 months"}</small></h2>

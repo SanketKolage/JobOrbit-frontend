@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import {
   getApplication,
+  getPlans,
   generateCoverLetter,
   updateCoverLetter,
   generateTailoring,
@@ -23,6 +24,10 @@ export default function ApplicationDetail() {
 
   // Email send modal
   const [emailModal, setEmailModal] = useState(false);
+  const [canSend, setCanSend] = useState(false);
+  useEffect(()=>{
+    if (emailModal) getPlans().then(({data}) => setCanSend(data.mode==="live")).catch(()=>setCanSend(false));
+  },[emailModal]);
   const [emailTo, setEmailTo] = useState("");
 
   // Interview modal
@@ -220,7 +225,7 @@ export default function ApplicationDetail() {
                   {busy === "Analyzing resume" ? <><span className="spinner" /> Analyzing…</> : "🎯 Get Resume Tips"}
                 </button>
                 <button className="btn btn-success w-full" onClick={() => {setError("");setEmailModal(true);}} disabled={!app.coverLetter?.content}>
-                  📧 Send Application Email
+                  Prepare email
                 </button>
                 <button className="btn btn-outline w-full" onClick={() => setInterviewModal(true)}>
                   📅 Add Interview
@@ -402,21 +407,20 @@ export default function ApplicationDetail() {
         <div className="modal-overlay" onClick={() => setEmailModal(false)}>
           <div className="modal" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
-              <div className="modal-title">Send Application Email</div>{error && <p role="alert">{error}</p>}
+              <div className="modal-title">Application email</div>{error && <p role="alert">{error}</p>}
               <button className="modal-close" onClick={() => setEmailModal(false)}>✕</button>
             </div>
             <div className="alert alert-info">
-              Send your cover letter and résumé to the address below after reviewing both.
-              You can also download a draft to review and send in your email app.
+              {canSend ? "Review your cover letter, résumé and recipient before sending." : "Direct sending is unavailable. Download a draft with your résumé attached to review in your email app."}
             </div>
             <div className="form-group">
               <label className="form-label">Recipient Email (HR / recruiter)</label>
               <input className="form-input" type="email" placeholder="hr@company.com" value={emailTo} onChange={(e) => setEmailTo(e.target.value)} />
             </div>
             <div className="flex gap-8">
-              <button className="btn btn-primary" onClick={handleSendEmail} disabled={!!busy}>
+              {canSend && <button className="btn btn-primary" onClick={handleSendEmail} disabled={!!busy}>
                 {busy === "Sending email" ? <><span className="spinner" /> Sending…</> : "📧 Send Email"}
-              </button>
+              </button>}
               <button className="btn btn-outline" disabled={!!busy} onClick={downloadDraft}>Download draft</button>
               <button className="btn btn-outline" onClick={() => setEmailModal(false)}>Cancel</button>
             </div>
