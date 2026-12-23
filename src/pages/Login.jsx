@@ -1,3 +1,4 @@
+import LaunchInfo from "./LaunchInfo";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api, { login as loginRequest, signup as signupRequest } from "../api";
@@ -51,8 +52,9 @@ export default function Login({ onAuthSuccess }) {
   }
 
   return (
-    <div style={{ minHeight: "100vh", display: "grid", placeItems: "center", background: "#0b1020" }}>
-      <div className="card" style={{ width: 420, maxWidth: "90vw" }}>
+    <div className="orbit-entry">
+      <LaunchInfo />
+      <div className="card orbit-login">
         <div className="sidebar-logo" style={{marginBottom:12}}>Job<span>Orbit</span></div>
         <p style={{marginBottom:20}}>Find openings, compare your résumé and track your applications.</p>
         <div className="page-title" style={{ marginBottom: 18 }}>{recovering ? "Reset your password" : mode === "login" ? "Welcome back" : "Create your account"}</div>
@@ -72,7 +74,7 @@ export default function Login({ onAuthSuccess }) {
                 className="form-input"
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
-                placeholder="Jane Doe"
+                aria-label="Name" required placeholder="Jane Doe"
               />
             </div>
           )}
@@ -81,7 +83,7 @@ export default function Login({ onAuthSuccess }) {
             <label className="form-label">Email</label>
             <input
               className="form-input"
-              type="email" required autoComplete="email"
+              aria-label="Email" type="email" required autoComplete="email"
               value={form.email}
               onChange={(e) => setForm({ ...form, email: e.target.value })}
               placeholder="you@example.com"
@@ -96,7 +98,7 @@ export default function Login({ onAuthSuccess }) {
             <label className="form-label">{mode==="reset"?"New password":"Password"}</label>
             <input
               className="form-input"
-              type="password" required autoComplete={mode==="login"?"current-password":"new-password"} minLength={mode !== "login" ? 10 : 1}
+              aria-label={mode==="reset"?"New password":"Password"} type="password" required autoComplete={mode==="login"?"current-password":"new-password"} minLength={mode !== "login" ? 10 : 1}
               value={form.password}
               onChange={(e) => setForm({ ...form, password: e.target.value })}
               placeholder={mode !== "login" ? "At least 10 characters" : "Password"}
