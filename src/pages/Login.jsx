@@ -111,7 +111,7 @@ export default function Login({ onAuthSuccess }) {
         </form>
         {mode !== "signup" && <button type="button" disabled={busy} style={{marginTop:12}} className="btn btn-outline w-full" onClick={()=>changeMode(recovering?"login":"request")}>{recovering?"Back to login":"Forgot password?"}</button>}
         {mode === "reset" && <button type="button" disabled={busy} className="btn btn-outline w-full" onClick={()=>changeMode("request")}>Request another code</button>}
-        <p className="text-muted" style={{marginTop:18}}>Start free · Premium ₹149/month · Pro ₹249/month</p>
+        <p className="text-muted" style={{marginTop:18}}>Free access · No payment required</p>
         <a href="#/help" style={{display:"inline-block",marginTop:12,color:"#93c5fd",textDecoration:"underline"}}>Plans, refunds, privacy and support</a>
       </div>
     </div>

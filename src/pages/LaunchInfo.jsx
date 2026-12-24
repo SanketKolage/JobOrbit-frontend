@@ -5,20 +5,11 @@ export default function LaunchInfo({ expanded = false }) {
     <p className="orbit-kicker">JOB ORBIT</p>
     <h1 id="orbit-heading">Find your next role.<br/><span>Track every application.</span></h1>
     <p>Search openings, compare each role with your résumé and keep your applications in one place. Start free without a card.</p>
-    <div className="orbit-options">
-      <article><h2>Premium</h2><strong>₹149 <small>/ month</small></strong>
-        <p>Get job alerts based on your profile, preferred roles and location.</p>
-        <p>Two months prepaid • ₹298</p>
-      </article>
-      <article><h2>Pro</h2><strong>₹249 <small>/ month</small></strong>
-        <p>Add AI cover letters, résumé suggestions and application drafts for review.</p>
-        <p>Two months prepaid • ₹498</p>
-      </article>
-    </div>
+    <p><strong>New paid plans are paused.</strong> You can keep using Job Orbit for free.</p>
     <details open={expanded}>
       <summary>Payments, access and cancellation</summary>
-      <p>Choose one or two months prepaid, or opt in to monthly auto-pay. Razorpay processes payments. Access starts after payment confirmation. Prepaid access ends automatically.</p>
-      <p>To stop future renewals, open Plan &amp; billing and select Cancel future renewals. You keep access until your paid period ends. If a payment is pending, refresh your billing status before paying again.</p>
+      <p>Existing customers can still manage their billing. Please do not pay using previously issued links. Prepaid access ends automatically.</p>
+      <p>To stop future renewals, open Plan &amp; billing and select Cancel future renewals. You keep access until your paid period ends. If a payment is pending, refresh your billing status or contact support.</p>
     </details>
     <details open={expanded}>
       <summary>Refund requests</summary>

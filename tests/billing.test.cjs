@@ -13,7 +13,7 @@ for(const months of [0,1,2]) for (const plan of ["premium","pro"]) {
       useState(value){const i=index++;if(!(i in state)) state[i]=value;return [state[i],v=>{state[i]=v}]}
     };
     const api={
-      getPlans:async()=>({data:{plans:["premium","pro"].map((id,i)=>({id,name:id,price:i?249:149,checkoutAvailable:true})),policyVersion:"test"}}),
+      getPlans:async()=>({data:{mode:"test",plans:["premium","pro"].map((id,i)=>({id,name:id,price:i?249:149,checkoutAvailable:true})),policyVersion:"test"}}),
       getSubscription:async()=>({data:{subscription:{plan:"free",status:"inactive"}}}),
       createSubscriptionCheckout:body=>{calls.push(body);return new Promise(()=>{})}
     };
@@ -49,3 +49,25 @@ for(const months of [0,1,2]) for (const plan of ["premium","pro"]) {
     assert.ok(pending.every(b=>b.props.disabled));
   });
 }
+
+test("Live plans cannot show purchase controls even with stale availability flags",async()=>{
+  const state=[],effects=[];
+  let index=0;
+  const hooks={
+    useRef(value){return state[index++] ??= {current:value}},
+    useEffect(fn){effects.push(fn)},
+    useState(value){const i=index++;if(!(i in state)) state[i]=value;return [state[i],v=>{state[i]=v}]}
+  };
+  const api={
+    getPlans:async()=>({data:{mode:"live",plans:[{id:"pro",checkoutAvailable:true}]}}),
+    getSubscription:async()=>({data:{subscription:{plan:"pro",providerSubscriptionId:"sub_mock",status:"active",paidThrough:new Date(Date.now()+86400000)}}})
+  };
+  const mod={};
+  new Function("require","module","window",source)(key=>key==="react"?hooks:key==="react/jsx-runtime"?require(key):api,mod,{addEventListener(){}});
+  mod.exports.default();effects.forEach(fn=>fn());await new Promise(r=>setImmediate(r));
+  index=0;
+  const html=require("react-dom/server").renderToStaticMarkup(mod.exports.default());
+  assert.match(html,/New purchases are paused/);
+  assert.match(html,/Cancel future renewals/);
+  assert.doesNotMatch(html,/Resume checkout|Subscribe|Pay ₹|<input|Available after expiry/);
+});

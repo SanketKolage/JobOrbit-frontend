@@ -77,7 +77,7 @@ export default function Billing() {
     setError("");
     const [plansResult, subscriptionResult] = await Promise.allSettled([getPlans(), getSubscription()]);
     if (plansResult.status === "fulfilled") {
-      setPlans(plansResult.value.data.plans.filter((item) => item.id !== "free"));
+      setPlans(plansResult.value.data.mode === "test" ? plansResult.value.data.plans.filter((item) => item.id !== "free") : []);
       setTestMode(plansResult.value.data.mode !== "live");
       setCycles(plansResult.value.data.maxMonthlyCharges || 120);
       setPolicyVersion(plansResult.value.data.policyVersion || "");
@@ -98,7 +98,7 @@ export default function Billing() {
   useEffect(() => { refresh().catch((err) => setError(err.response?.data?.message || "Could not load billing details.")); }, []);
 
   async function subscribe(plan) {
-    if (lock.current) return;
+    if (!canBuy || lock.current) return;
     lock.current = true;
     setBusy(plan.id); setError(""); setNotice("");
     try {
@@ -139,6 +139,7 @@ export default function Billing() {
 
   const isPaid = ["premium", "pro"].includes(subscription?.plan) && subscription?.paidThrough && new Date(subscription.paidThrough) > new Date();
   const open = (subscription?.linkId || subscription?.providerSubscriptionId) && !["cancelled","completed","expired","inactive"].includes(subscription.status);
+  const canBuy = testMode && plans.some(p => p.checkoutAvailable);
   const locked = !!busy || !!awaitingCharge;
   useEffect(() => {
     function resume() { release(); setAcceptedTerms(false); refresh(); }
@@ -156,14 +157,14 @@ export default function Billing() {
     return () => clearInterval(timer);
   }, [subscription?.linkId, subscription?.status]);
   return <section>
-    {testMode && plans.some(p => p.checkoutAvailable) && <p role="status">Test checkout only. No real payment will be collected.</p>}
+    {canBuy && <p role="status">Test checkout only. No real payment will be collected.</p>}
     <button className="btn btn-outline btn-sm" onClick={refresh} disabled={locked}>Refresh status</button>
-    <header className="page-header"><div className="page-title">Plan & billing</div><div className="page-sub">Choose how long you want access.</div></header>
+    <header className="page-header"><div className="page-title">Plan & billing</div><div className="page-sub">{canBuy ? "Choose how long you want access." : "New purchases are paused. Your free access continues. Please do not use old payment links."}</div></header>
     {notice && <div className="alert alert-success">{notice}</div>}{error && <div className="alert alert-error">{error}</div>}
     <p className="text-xs text-muted">Current plan: <strong>{subscription ? isPaid ? subscription.plan : "free" : "loading"}</strong> · Status: <strong>{isPaid && subscription.months ? "active · prepaid" : subscription?.status || "loading"}</strong>
       {subscription?.paidThrough && <> · Current period ends {new Date(subscription.paidThrough).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"})}</>}
     </p>
-    {!isPaid && <fieldset disabled={locked || !!open} style={{border:0,padding:0,margin:"22px 0",display:"flex",gap:12,flexWrap:"wrap"}}>
+    {canBuy && !isPaid && <fieldset disabled={locked || !!open} style={{border:0,padding:0,margin:"22px 0",display:"flex",gap:12,flexWrap:"wrap"}}>
       <legend style={{marginBottom:12,fontWeight:600}}>Billing options</legend>
       {[[1,"1 month · pay once"],[2,"2 months · pay once"],[0,"Monthly auto-pay"]].map(([value,label]) =>
         <label key={value} className={months===value?"btn btn-primary":"btn btn-outline"}>
@@ -175,12 +176,12 @@ export default function Billing() {
       Refund requests are reviewed individually. <a href="#/help" style={{color:"#93c5fd",textDecoration:"underline"}}>Payment, cancellation and privacy details</a>
       {" · "}<a href="mailto:sanketkolage777@gmail.com" style={{color:"#93c5fd",textDecoration:"underline"}}>sanketkolage777@gmail.com</a>
     </p>
-    {!isPaid && <label style={{display:"flex",gap:10,alignItems:"center",marginBottom:20}}>
+    {canBuy && !isPaid && <label style={{display:"flex",gap:10,alignItems:"center",marginBottom:20}}>
       <input type="checkbox" disabled={locked} checked={acceptedTerms} onChange={e=>setAcceptedTerms(e.target.checked)} />
       {months ? "I agree to one payment for the selected period. There is no automatic renewal." : `I authorize up to ${cycles} monthly charges at the selected price. I can stop future renewals here at any time.`}
     </label>}
     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(260px, 100%), 1fr))", gap: 16, maxWidth: 900 }}>
-      {plans.map((plan) => <article className="card" key={plan.id}>
+      {canBuy && plans.map((plan) => <article className="card" key={plan.id}>
         <div className="card-title">{plan.name}</div>
         <h2 style={{ margin: "20px 0 8px" }}>₹{plan.price*(isPaid ? 1 : months || 1)}<small className="text-muted">{isPaid || !months ? " / month" : months===1 ? " for 1 month" : " for 2 months"}</small></h2>
         <ul>{(benefits[plan.id] || []).map((feature) => <li key={feature}>{feature}</li>)}</ul>
